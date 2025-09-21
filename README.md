@@ -216,9 +216,36 @@ uv run pytest  # If tests directory exists
 
 Individual MCP servers are configured via:
 
-- **Math Server**: No external configuration needed - uses FastMCP defaults
-- **Weather Server**: No external configuration needed - uses FastMCP defaults with HTTP transport on port 8000
+- **Math Server**: Dual transport support - stdio (default) or HTTP on port 8001
+- **Weather Server**: HTTP transport on port 8000
 - **IDE Integration**: Use configuration files in `.cursor/mcp.json` (Cursor) or Claude Desktop settings
+
+### Cloud Deployment
+
+#### FastMCP Cloud
+
+For deployment to [FastMCP Cloud](https://fastmcp.cloud):
+
+1. **Math Server Entrypoints**:
+   - `mcp-servers/math/math_server.py` - Auto-detects cloud environment
+   - `mcp-servers/math/math_server_cloud.py` - Dedicated cloud version (HTTP-only)
+
+2. **Weather Server Entrypoint**:
+   - `mcp-servers/weather/weather_server.py` - Already cloud-ready
+
+Both servers will auto-deploy when you push to GitHub if connected to FastMCP Cloud.
+
+#### Local HTTP Mode
+
+To run servers locally in HTTP mode (for testing cloud behavior):
+
+```bash
+# Math server on port 8001
+uv run python mcp-servers/math/math_server.py --transport streamable-http --port 8001
+
+# Weather server on port 8000 (default)
+uv run python mcp-servers/weather/weather_server.py
+```
 
 ### FastMCP Headers
 
@@ -235,9 +262,10 @@ This self-documents the required dependencies for each server.
 This example demonstrates:
 
 1. **Separation of Concerns**: MCP servers are completely separate from LangGraph code
-2. **Multiple Transport Types**: stdio for math server, HTTP for weather server
-3. **Tool Composition**: Combining tools from multiple MCP servers
-4. **Flexible Integration**: Both agent and workflow patterns are supported
+2. **Multiple Transport Types**: stdio for local development, HTTP for cloud deployment
+3. **Dual Transport Support**: Math server supports both stdio and HTTP modes
+4. **Tool Composition**: Combining tools from multiple MCP servers
+5. **Flexible Integration**: Both agent and workflow patterns are supported
 
 ## Dependencies
 

@@ -29,8 +29,11 @@ uv run python langgraph-examples/workflow/mcp_workflow.py # LangGraph workflow w
 
 ### Run Individual MCP Servers
 ```bash
-# Math server (stdio)
+# Math server (stdio - default mode for local development)
 uv run python mcp-servers/math/math_server.py
+
+# Math server (HTTP mode on port 8001 - for testing cloud behavior)
+uv run python mcp-servers/math/math_server.py --transport streamable-http --port 8001
 
 # Weather server (HTTP on port 8000)
 uv run python mcp-servers/weather/weather_server.py
@@ -41,9 +44,10 @@ uv run python mcp-servers/weather/weather_server.py
 The codebase demonstrates MCP-LangGraph integration through a layered architecture:
 
 1. **MCP Server Layer** (`mcp-servers/`):
-   - Math server (stdio transport): Uses FastMCP for mathematical operations
+   - Math server: Dual transport support - stdio (default) for local dev, streamable-http for cloud deployment
    - Weather server (HTTP transport): Uses FastMCP with streamable-http at `http://localhost:8000/mcp`
    - Both servers include dependency headers and use modern `from fastmcp import FastMCP`
+   - Cloud-optimized versions available for FastMCP Cloud deployment
 
 2. **LangGraph Integration Layer** (`langgraph-examples/`):
    - Agent pattern (`agent/mcp_agent.py`): Uses `create_react_agent` with MCP tools via `MultiServerMCPClient`
@@ -60,9 +64,10 @@ The codebase demonstrates MCP-LangGraph integration through a layered architectu
 
 ### MCP Client Initialization
 Both examples use `MultiServerMCPClient` from `langchain_mcp_adapters.client` to connect multiple MCP servers:
-- Math server: stdio transport with Python subprocess
+- Math server: stdio transport with Python subprocess (default for local development)
 - Weather server: streamable_http transport to localhost:8000
 - No context manager needed for MCP client (as of langchain-mcp-adapters 0.1.0)
+- Math server supports HTTP mode on port 8001 for cloud deployment testing
 
 ### Model Configuration
 - Uses `ChatOpenAI` with `gpt-5-nano` model instead of Anthropic
@@ -100,6 +105,29 @@ The weather server must be running on port 8000 before executing agent or workfl
 - GPT-5-nano may return empty responses (documented limitation in examples)
 - Weather server must be started before running examples that use weather tools
 - Math operations use int/float types - ensure proper type handling in tool calls
+
+## Cloud Deployment
+
+### FastMCP Cloud
+Both MCP servers are ready for deployment to FastMCP Cloud:
+
+1. **Math Server Entrypoints**:
+   - `mcp-servers/math/math_server.py` - Auto-detects cloud environment via env vars
+   - `mcp-servers/math/math_server_cloud.py` - Dedicated cloud version (HTTP-only)
+
+2. **Weather Server Entrypoint**:
+   - `mcp-servers/weather/weather_server.py` - Already configured for cloud
+
+The math server automatically detects cloud environments (FASTMCP_CLOUD or RAILWAY_ENVIRONMENT) and switches to HTTP transport with the platform-provided PORT.
+
+### Local Testing of Cloud Mode
+```bash
+# Test math server in HTTP mode locally
+uv run python mcp-servers/math/math_server.py --transport streamable-http --port 8001
+
+# Weather server already runs in HTTP mode
+uv run python mcp-servers/weather/weather_server.py
+```
 
 ## MCP Configuration for IDEs
 
